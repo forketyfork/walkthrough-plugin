@@ -108,7 +108,9 @@ class WalkthroughSession internal constructor(
     suspend fun awaitQuestion(): WalkthroughTangentQuestion? =
         when (val result = awaitQuestionResult(timeoutMillis = null)) {
             is WalkthroughQuestionAwaitResult.Received -> result.question
-            else -> null
+            is WalkthroughQuestionAwaitResult.Dismissed -> null
+            is WalkthroughQuestionAwaitResult.WaitingExpired -> null
+            is WalkthroughQuestionAwaitResult.Replaced -> null
         }
 
     internal suspend fun awaitQuestionResult(timeoutMillis: Long?): WalkthroughQuestionAwaitResult = coroutineScope {
