@@ -11,6 +11,8 @@ version: "1.0"
 # .github/workflows/qodana.yml so local runs match CI.
 linter: jetbrains/qodana-jvm-community:2026.2
 
+projectJDK: "21"
+
 # qodana.recommended ships the DevKit and UAST inspections enabled by
 # default — exactly what we want for an IntelliJ platform plugin.
 profile:
