@@ -22,17 +22,25 @@ style:
   # `build.gradle.kts`).
   UnnecessaryFullyQualifiedName:
     active: true
+  # Single-line assertions on exported Markdown (`contains("a\n\nb")`) read
+  # better with `\n` than as multi-line raw strings; other escapes (quotes,
+  # tabs, backslashes) still count towards the limit.
+  StringShouldBeRawString:
+    ignoredCharacters: ['\n']
 
 # Detekt 2.0 ships several rule sets that are *not* part of the default build.
 # Explicit opt-ins below focus on rules that catch real bugs and platform
 # misuse rather than purely stylistic concerns. See the docs at
 # https://detekt.dev/docs/rules/overview for the full catalog.
 
+standard-library:
+  active: true
+  DontDowncastCollectionTypes:
+    active: true
+
 potential-bugs:
   active: true
   CastToNullableType:
-    active: true
-  DontDowncastCollectionTypes:
     active: true
   ElseCaseInsteadOfExhaustiveWhen:
     active: true
