@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Closing a diff tab that a diff walkthrough popup is attached to now closes the popup, instead of
   leaving it over the editor where it broke window repaints and reported an "Editor is already
-  disposed" error.
+  disposed" error. (PR #86)
 
 ## [0.8.1] - 2026-09-14
 
