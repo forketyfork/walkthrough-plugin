@@ -208,6 +208,12 @@ When the user clicks Previous or Next:
 If the user switches away from the diff tab, hide the connector using the same
 principle already used for file editor changes.
 
+Closing the diff tab the popup is anchored in ends the walkthrough, like the
+popup's own close button. A viewer is also disposed and replaced when the diff
+is re-rendered in the same tab (side-by-side/unified switch), so the decision is
+deferred by one EDT turn and skipped if a replacement viewer attached or another
+diff is being opened.
+
 ### History
 
 Persist `kind`, diff descriptors, and item-side fields in history.

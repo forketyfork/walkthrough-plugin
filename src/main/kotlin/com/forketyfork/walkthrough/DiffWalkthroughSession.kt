@@ -32,7 +32,6 @@ import git4idea.GitContentRevision
 import git4idea.GitRevisionNumber
 import java.awt.event.HierarchyEvent
 import java.awt.event.HierarchyListener
-import java.lang.ref.WeakReference
 import javax.swing.SwingUtilities
 import com.intellij.diff.util.Side as PlatformDiffSide
 
@@ -138,8 +137,12 @@ private class DiffWalkthroughController(
     private val popupProvider: () -> WalkthroughPopupSurface?,
 ) {
     private var pendingNavigationId = 0
-    private var activeViewer: FrameDiffTool.DiffViewer? = null
     private var activeDescriptorId: String? = null
+    private val viewerTracker = DiffViewerTracker<FrameDiffTool.DiffViewer>(
+        sessionDisposable = sessionDisposable,
+        runLater = SwingUtilities::invokeLater,
+        closeWalkthrough = { popupProvider()?.cancel() },
+    )
 
     fun scheduleItemNavigation(item: WalkthroughItem) {
         pendingNavigationId += 1
@@ -153,8 +156,13 @@ private class DiffWalkthroughController(
     }
 
     fun attachToViewer(viewer: FrameDiffTool.DiffViewer, item: WalkthroughItem) {
-        if (sessionDisposable.isDisposed || viewer !is EditorDiffViewer) return
-        trackActiveViewer(viewer, resolveDescriptor(item)?.id)
+        if (sessionDisposable.isDisposed) return
+        if (viewer !is EditorDiffViewer) {
+            viewerTracker.markDiffOpenFinished()
+            return
+        }
+        activeDescriptorId = resolveDescriptor(item)?.id
+        viewerTracker.track(viewer)
         val editor = selectEditor(viewer, item.diffSide ?: DiffSide.Right)
         val popup = popupProvider()
         if (editor != null && popup != null) {
@@ -162,18 +170,9 @@ private class DiffWalkthroughController(
         }
     }
 
-    private fun trackActiveViewer(viewer: FrameDiffTool.DiffViewer, descriptorId: String?) {
-        activeDescriptorId = descriptorId
-        if (activeViewer === viewer) return
-        activeViewer = viewer
-        // Avoid capturing `this` strongly inside the viewer-owned disposable: the diff viewer may
-        // outlive the walkthrough session, and a strong reference would keep the whole controller
-        // graph (session disposable, popup state, etc.) reachable until the diff tab is closed.
-        val cleanup = createActiveViewerCleanup(WeakReference(this), viewer)
-        Disposer.register(viewer, cleanup)
-        // Also dispose the cleanup when the session ends so the references held by the cleanup
-        // disposable itself are released even if the diff viewer remains open.
-        Disposer.register(sessionDisposable, cleanup)
+    /** Called when the diff request for a walkthrough item could not be produced, so no viewer will attach. */
+    fun diffOpenFailed() {
+        SwingUtilities.invokeLater { viewerTracker.markDiffOpenFinished() }
     }
 
     private fun attachWhenShowing(popup: WalkthroughPopupSurface, editor: Editor, item: WalkthroughItem) {
@@ -212,24 +211,14 @@ private class DiffWalkthroughController(
         applyPopupGeometryForItem(popup, editor, popupItem)
     }
 
-    // Called from [createActiveViewerCleanup] via `WeakReference<DiffWalkthroughController>.get()?.…`.
-    // Qodana's UnusedSymbol inspection can't resolve the call target through the weak reference
-    // (the generic is erased to `Object?`), so it flags the function as unused — suppress here.
-    @Suppress("unused")
-    fun clearActiveViewerIfMatches(viewer: FrameDiffTool.DiffViewer) {
-        if (activeViewer === viewer) {
-            activeViewer = null
-            activeDescriptorId = null
-        }
-    }
-
     private fun showItem(item: WalkthroughItem) {
         val descriptor = resolveDescriptor(item) ?: return
-        val existing = activeViewer
+        val existing = viewerTracker.activeViewer
         if (existing != null && !existing.isViewerDisposed() && activeDescriptorId == descriptor.id) {
             attachToViewer(existing, item)
             return
         }
+        viewerTracker.markDiffOpening()
         DiffManager.getInstance().showDiff(
             project,
             SimpleDiffRequestChain.fromProducer(
@@ -264,23 +253,10 @@ private class DiffWalkthroughController(
 }
 
 /**
- * Creates a [Disposable] that clears the controller's reference to [viewer] when either the viewer
- * or the walkthrough session is disposed. The controller is held weakly so a still-open diff viewer
- * cannot keep the walkthrough session graph reachable after the session itself has been closed.
- */
-private fun createActiveViewerCleanup(
-    controllerRef: WeakReference<DiffWalkthroughController>,
-    viewer: FrameDiffTool.DiffViewer,
-): Disposable = Disposable {
-    controllerRef.get()?.clearActiveViewerIfMatches(viewer)
-    controllerRef.clear()
-}
-
-/**
  * Non-deprecated replacement for `Disposer.isDisposed(disposable)`: relies on [CheckedDisposable]
  * when the viewer implements it. If the viewer doesn't expose its disposal state we conservatively
- * treat it as not disposed; in that case the viewer-owned cleanup callback above will clear
- * `activeViewer` once the platform actually disposes the viewer.
+ * treat it as not disposed; in that case the callback [DiffViewerTracker] registers under the viewer
+ * will clear its active viewer once the platform actually disposes the viewer.
  */
 private fun FrameDiffTool.DiffViewer.isViewerDisposed(): Boolean = (this as? CheckedDisposable)?.isDisposed == true
 
@@ -292,7 +268,17 @@ private class DiffWalkthroughRequestProducer(
 ) : DiffRequestProducer {
     override fun getName(): String = descriptor.displayFile
 
-    override fun process(context: UserDataHolder, indicator: ProgressIndicator): DiffRequest = try {
+    override fun process(context: UserDataHolder, indicator: ProgressIndicator): DiffRequest {
+        var request: DiffRequest? = null
+        try {
+            request = buildRequest()
+            return request
+        } finally {
+            if (request == null) controller.diffOpenFailed()
+        }
+    }
+
+    private fun buildRequest(): DiffRequest = try {
         val leftPath = descriptor.leftFilePath()
         val rightPath = descriptor.rightFilePath()
         val leftContent = loadRevisionContent(
