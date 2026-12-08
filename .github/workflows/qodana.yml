@@ -45,6 +45,9 @@ jobs:
         with:
           # Push results to GitHub Code Scanning as SARIF.
           upload-result: true
+          # The image only ships JBR 25 while the Gradle build requests a Java 21
+          # toolchain; mount the runner's JDK 21 where Qodana discovers JDKs (QD-17467).
+          args: --volume,${{ env.JAVA_HOME_21_X64 }}:/root/.jdks/temurin-21
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
 
