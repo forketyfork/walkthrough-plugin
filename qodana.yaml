@@ -11,12 +11,6 @@ version: "1.0"
 # .github/workflows/qodana.yml so local runs match CI.
 linter: jetbrains/qodana-jvm-community:2026.3
 
-# The IntelliJ Platform Gradle Plugin requests a Java 21 toolchain, but the
-# Qodana image only ships JBR 25, so compileJava cannot resolve its compiler and
-# Qodana 2026.2.3+ aborts the Gradle import as partial. Pointing the project
-# JDK at 21 makes the import resolve (QD-17467).
-projectJDK: "21"
-
 # qodana.recommended ships the DevKit and UAST inspections enabled by
 # default — exactly what we want for an IntelliJ platform plugin.
 profile:
