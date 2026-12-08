@@ -9,11 +9,7 @@ version: "1.0"
 
 # Keep this version aligned with the JetBrains/qodana-action tag in
 # .github/workflows/qodana.yml so local runs match CI.
-# Stay on the 2026.1 line: Qodana for JVM 2026.2 and 2026.3 fail to open this
-# Gradle project (ExternalSystemPartialResolutionException right after a
-# successful Gradle build), so the scan aborts before inspecting any code.
-# Dependabot ignores newer qodana-action releases; see .github/dependabot.yml.
-linter: jetbrains/qodana-jvm-community:2026.1
+linter: jetbrains/qodana-jvm-community:2026.3
 
 # qodana.recommended ships the DevKit and UAST inspections enabled by
 # default — exactly what we want for an IntelliJ platform plugin.
