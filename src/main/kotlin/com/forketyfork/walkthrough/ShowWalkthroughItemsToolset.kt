@@ -75,7 +75,7 @@ class ShowWalkthroughItemsToolset : McpToolset {
         ) description: String,
         @McpDescription(
             "JSON array of walkthrough items to display, e.g. " +
-                "[{\"text\":\"Note 1\",\"file\":\"src/Foo.kt\",\"line\":10,\"endLine\":15},{\"text\":\"Note 2\"}]. " +
+                """[{"text":"Note 1","file":"src/Foo.kt","line":10,"endLine":15},{"text":"Note 2"}]. """ +
                 "Each item requires 'text'; 'file' (path relative to project root), " +
                 "'line' (1-based), and 'endLine' (1-based) are optional. " +
                 "The 'line' and 'endLine' values are lines in the current full file, not diff hunk lines, " +

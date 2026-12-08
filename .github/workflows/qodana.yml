@@ -33,7 +33,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up JDK
-        uses: actions/setup-java@v6.0.1
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -41,15 +41,18 @@ jobs:
       - name: Qodana scan
         # Keep this tag aligned with the linter image version pinned in
         # qodana.yaml so local runs and CI use the same Qodana release.
-        uses: JetBrains/qodana-action@v2026.2.1
+        uses: JetBrains/qodana-action@v2026.3.2
         with:
           # Push results to GitHub Code Scanning as SARIF.
           upload-result: true
+          # The image only ships JBR 25 while the Gradle build requests a Java 21
+          # toolchain; mount the runner's JDK 21 where Qodana discovers JDKs (QD-17467).
+          args: --volume ${{ env.JAVA_HOME_21_X64 }}:/root/.jdks/temurin-21
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
 
       - name: Upload SARIF to GitHub Code Scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v4.38.2
+        uses: github/codeql-action/upload-sarif@v4.39.5
         with:
           sarif_file: ${{ runner.temp }}/qodana/results/qodana.sarif.json
