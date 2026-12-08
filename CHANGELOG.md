@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-08
+
 ### Fixed
 
 - Closing a diff tab that a diff walkthrough popup is attached to now closes the popup, instead of
