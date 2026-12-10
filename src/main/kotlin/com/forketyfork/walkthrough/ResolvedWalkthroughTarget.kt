@@ -1,6 +1,6 @@
 package com.forketyfork.walkthrough
 
-import com.intellij.openapi.application.WriteIntentReadAction
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -57,7 +57,7 @@ private fun findWalkthroughFile(project: Project, relativePath: String) =
         ?.toString()
         ?.let(LocalFileSystem.getInstance()::findFileByPath)
 
-private fun VirtualFile.lineCount(): Int? = WriteIntentReadAction.compute<Int?> {
+private fun VirtualFile.lineCount(): Int? = ReadAction.computeBlocking<Int?, RuntimeException> {
     FileDocumentManager.getInstance().getDocument(this)?.lineCount
 }
 

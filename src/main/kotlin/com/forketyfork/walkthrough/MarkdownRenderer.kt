@@ -203,13 +203,6 @@ private fun createPopupMarkdownStyling(
             lineWidth = 1.dp,
             lineColor = colors.markdownDividerColor,
         ),
-        htmlBlock = MarkdownStyling.HtmlBlock.create(
-            textStyle = editorTextStyle,
-            padding = PaddingValues(12.dp),
-            shape = RoundedCornerShape(12.dp),
-            background = colors.markdownBlockBackground,
-            borderColor = colors.markdownDividerColor,
-        ),
     )
 }
 
