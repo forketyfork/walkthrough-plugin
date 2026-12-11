@@ -22,13 +22,13 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -304,14 +304,15 @@ internal fun WalkthroughQuestionInput(
     popupColors: WalkthroughPopupColors,
     onSubmit: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf("") }
+    val question = rememberTextFieldState()
     val canType = status == WalkthroughQuestionStatus.AgentNotWaiting ||
         status == WalkthroughQuestionStatus.WaitingForQuestion
-    val canSubmit = canType && text.isNotBlank()
+    val canSubmit = canType && question.text.isNotBlank()
     val submit: () -> Unit = {
-        if (canSubmit) {
+        val text = question.text.toString()
+        if (canType && text.isNotBlank()) {
             onSubmit(text)
-            text = ""
+            question.clearText()
         }
     }
     Column(
@@ -324,12 +325,11 @@ internal fun WalkthroughQuestionInput(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             QuestionTextField(
-                text = text,
+                state = question,
                 enabled = canType,
                 placeholder = questionPlaceholder(status),
                 palette = palette,
                 popupColors = popupColors,
-                onTextChange = { value -> text = value },
                 onSend = submit,
                 modifier = Modifier.weight(1f),
             )
@@ -350,10 +350,9 @@ internal fun WalkthroughQuestionInput(
 @Composable
 @Suppress("LongParameterList", "LongMethod")
 private fun QuestionTextField(
-    text: String,
+    state: TextFieldState,
     enabled: Boolean,
     placeholder: String,
-    onTextChange: (String) -> Unit,
     onSend: () -> Unit,
     palette: WalkthroughPalette,
     popupColors: WalkthroughPopupColors,
@@ -385,10 +384,9 @@ private fun QuestionTextField(
         contentAlignment = Alignment.CenterStart,
     ) {
         BasicTextField(
-            value = text,
-            onValueChange = onTextChange,
+            state = state,
             enabled = enabled,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = if (palette.isThemeBased) {
                 JewelTheme.defaultTextStyle.copy(
                     color = popupColors.contentColor,
@@ -404,10 +402,10 @@ private fun QuestionTextField(
             },
             cursorBrush = SolidColor(if (palette.isThemeBased) popupColors.contentColor else Color.White),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onSend() }),
+            onKeyboardAction = { onSend() },
             modifier = Modifier.fillMaxWidth(),
-            decorationBox = { innerTextField ->
-                if (text.isEmpty()) {
+            decorator = { innerTextField ->
+                if (state.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         color = if (palette.isThemeBased) {
