@@ -141,14 +141,13 @@ private fun rememberPopupMarkdownBlockRenderer(markdownStyling: MarkdownStyling)
     }
 }
 
-@Composable
 // CodeHighlighterFactory takes a Project constructor parameter, so it must be retrieved as a
 // project-level service despite its @Service annotation not specifying an explicit level
+@Composable
 @Suppress("IncorrectServiceRetrieving")
-private fun rememberPopupCodeHighlighter(project: Project) =
-    remember(project) {
-        project.service<CodeHighlighterFactory>().createHighlighter()
-    }
+private fun rememberPopupCodeHighlighter(project: Project) = remember(project) {
+    project.service<CodeHighlighterFactory>().createHighlighter()
+}
 
 private fun createPopupMarkdownStyling(
     baseTextStyle: TextStyle,
